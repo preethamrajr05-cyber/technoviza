@@ -7,7 +7,7 @@ Organized by the **Department of AIML, Shree Venkateshwara Hi-Tech Engineering C
 - **Venue:** College Auditorium
 - **Last Date to Register:** 27/01/2027 (11:59 PM IST — enforced on both frontend and server)
 - **Registration Fee:** ₹300 per person (Leader + each team member)
-- **UPI ID:** `8073911926@fam`
+- **UPI ID:** `8073911926@nyes`
 - **Technical Events:** Paper Presentation, Project Presentation, Technical Quiz, Web Design
 - **Staff Coordinator:** Mathiyalagan — 80725 82882
 - **Student Coordinator:** Rajesh A — 63805 15896
@@ -157,7 +157,7 @@ This gives you a **free, private backend** connected to your own Google Sheet an
 1. Open your **TECHNOVIZA 2K27 Registrations** Google Sheet.
 2. Every submission arrives with **`Payment Status = Pending verification`**.
 3. Click the **Screenshot Drive Link (Private)** in that row (must be signed in to the organizer Google account).
-4. Cross-check the amount received in your UPI app (`8073911926@fam`) against the **Total Amount (₹)** column (`₹300 × Participant Count`).
+4. Cross-check the amount received in your UPI app (`8073911926@nyes`) against the **Total Amount (₹)** column (`₹300 × Participant Count`).
 5. Update **Payment Status** from `Pending verification` to `Verified` (or `Rejected` if proof is invalid).
 
 > **Note:** This website intentionally asks **only** for a payment screenshot — no transaction ID is requested or stored.
@@ -181,4 +181,4 @@ If you ever edit `Code.gs` (for example, changing the deadline or fee), the old 
 - **Upload fails or shows server error:** Confirm you chose **Execute as: Me** and **Who has access: Anyone** when deploying `Code.gs`, and that you ran `setup()` once to grant Drive & Sheet permissions.
 - **Screenshot rejected:** Only PNG, JPG, and WebP images up to **3 MB** are accepted. Very large phone photos can be cropped or compressed slightly before uploading.
 - **How to test the deadline closure:** Temporarily set `DEADLINE_ISO` in `Code.gs` (and `script.js`) to a past date, deploy a new version, confirm the form refuses submissions, then change it back to `'2027-01-27T23:59:59+05:30'` and deploy again.
-- **QR code not visible offline:** When viewed with internet, `qrcode-generator` creates a crisp vector QR for the exact total amount. If offline or a network blocks the CDN, the page still shows `8073911926@fam` with a Copy button and mobile UPI app button.
+- **QR code not visible offline:** When viewed with internet, `qrcode-generator` creates a crisp vector QR for the exact total amount. If offline or a network blocks the CDN, the page still shows `8073911926@nyes` with a Copy button and mobile UPI app button.

@@ -17,7 +17,7 @@ const CONFIG = {
 
   EVENT_TITLE: 'TECHNOVIZA 2K27',
   FEE_PER_PERSON: 300,
-  UPI_ID: '8073911926@fam',
+  UPI_ID: '8073911926@nyes',
   PAYEE_NAME: 'TECHNOVIZA 2K27',
 
   // Optional: static FamPay/UPI QR image path (e.g. 'qr.png')
