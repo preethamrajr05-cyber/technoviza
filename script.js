@@ -13,7 +13,7 @@
 const CONFIG = {
   // Paste your deployed Google Apps Script Web App URL here (ends with /exec)
   // Leave empty until you deploy Code.gs (see README.md).
-  SCRIPT_URL: '',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbw5XnWUrClauGczn_poncY9PpExCUXyfxWbyBudreDFLG89_PwTEQsvS3MpAwrAFC5E/exec',
 
   EVENT_TITLE: 'TECHNOVIZA 2K27',
   FEE_PER_PERSON: 300,
