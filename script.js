@@ -29,10 +29,6 @@ const CONFIG = {
   // Additional team members allowed besides the Team Leader (4 => up to 5 total)
   MAX_TEAM_MEMBERS: 4,
 
-  // Screenshot upload limits (must match Code.gs)
-  MAX_FILE_SIZE_MB: 3,
-  ALLOWED_MIME_TYPES: ['image/png', 'image/jpeg', 'image/webp'],
-
   ALLOWED_YEARS: ['1st Year', '2nd Year', '3rd Year', '4th Year', 'PG / Other'],
 
   // sessionStorage keys for carrying details between pages
@@ -129,7 +125,6 @@ const EVENT_ICONS = {
 const state = {
   registrationClosed: false,
   clockOffsetMs: 0,
-  screenshotData: null, // { fileName, mimeType, size, base64, dataUrl }
   submitting: false,
   activeModalEventId: null,
   lastQrAmount: null,
@@ -155,12 +150,6 @@ function escapeHtml(str) {
 
 function formatINR(amount) {
   return `₹${Number(amount).toLocaleString('en-IN')}`;
-}
-
-function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 function showToast(message) {
@@ -901,7 +890,6 @@ function initPaymentPage() {
   }
 
   state.pendingRegistration = saved;
-  $('maxSizeLabel').textContent = String(CONFIG.MAX_FILE_SIZE_MB);
   $('upiIdValue').textContent = CONFIG.UPI_ID;
 
   const participantCount = 1 + (Array.isArray(saved.teamMembers) ? saved.teamMembers.length : 0);
@@ -934,7 +922,16 @@ function initPaymentPage() {
 
   updatePaymentUI(totalAmount);
   initPaymentActions();
-  initFileUpload();
+
+  const utrInput = $('utr');
+  if (utrInput) {
+    utrInput.addEventListener('input', () => {
+      // Keep digits only, max 12 characters
+      const cleaned = utrInput.value.replace(/\D/g, '').slice(0, 12);
+      if (utrInput.value !== cleaned) utrInput.value = cleaned;
+      clearError('utr');
+    });
+  }
 
   const form = $('paymentForm');
   form.addEventListener('submit', async (e) => {
@@ -948,10 +945,14 @@ function initPaymentPage() {
     }
 
     clearAllErrors();
-    if (!state.screenshotData) {
-      setError('screenshot', 'Payment screenshot is required before submitting.');
-      showFormAlert('Please upload your payment screenshot before submitting.', 'error');
-      $('dropzone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const utr = ($('utr')?.value || '').trim();
+    if (!/^\d{12}$/.test(utr)) {
+      setError('utr', 'Please enter a valid 12-digit UPI Transaction ID (UTR) containing digits only.');
+      showFormAlert('Please enter your 12-digit UPI Transaction ID (UTR) before submitting.', 'error');
+      if ($('utr')) {
+        $('utr').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        $('utr').focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -972,11 +973,7 @@ function initPaymentPage() {
       year: saved.year,
       events: saved.events,
       teamMembers: saved.teamMembers || [],
-      screenshot: {
-        fileName: state.screenshotData.fileName,
-        mimeType: state.screenshotData.mimeType,
-        base64: state.screenshotData.base64,
-      },
+      utr,
     };
 
     setSubmitting(true, totalAmount);
@@ -1089,103 +1086,6 @@ function initPaymentActions() {
   });
 }
 
-function initFileUpload() {
-  const dropzone = $('dropzone');
-  const input = $('paymentScreenshot');
-  const removeBtn = $('removeScreenshotBtn');
-  if (!dropzone || !input || !removeBtn) return;
-
-  input.addEventListener('change', () => {
-    if (input.files && input.files[0]) handleSelectedFile(input.files[0]);
-  });
-
-  ['dragenter', 'dragover'].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      if (!state.registrationClosed) dropzone.classList.add('drag-over');
-    });
-  });
-
-  ['dragleave', 'drop'].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('drag-over');
-    });
-  });
-
-  dropzone.addEventListener('drop', (e) => {
-    if (state.registrationClosed) return;
-    const files = e.dataTransfer && e.dataTransfer.files;
-    if (files && files[0]) handleSelectedFile(files[0]);
-  });
-
-  removeBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    clearScreenshot();
-  });
-}
-
-function handleSelectedFile(file) {
-  clearError('screenshot');
-  const maxBytes = CONFIG.MAX_FILE_SIZE_MB * 1024 * 1024;
-
-  if (!CONFIG.ALLOWED_MIME_TYPES.includes(file.type)) {
-    setError('screenshot', 'Please upload a valid image file (PNG, JPG, or WebP).');
-    $('paymentScreenshot').value = '';
-    return;
-  }
-  if (file.size === 0) {
-    setError('screenshot', 'The selected file is empty. Please choose another screenshot.');
-    $('paymentScreenshot').value = '';
-    return;
-  }
-  if (file.size > maxBytes) {
-    setError('screenshot', `Image is too large (${formatFileSize(file.size)}). Maximum allowed size is ${CONFIG.MAX_FILE_SIZE_MB} MB.`);
-    $('paymentScreenshot').value = '';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    const dataUrl = String(reader.result || '');
-    const commaIdx = dataUrl.indexOf(',');
-    if (commaIdx === -1) {
-      setError('screenshot', 'Could not read image file. Please try another screenshot.');
-      return;
-    }
-
-    state.screenshotData = {
-      fileName: file.name || 'payment-proof.png',
-      mimeType: file.type,
-      size: file.size,
-      base64: dataUrl.slice(commaIdx + 1),
-      dataUrl,
-    };
-
-    $('previewImg').src = dataUrl;
-    $('previewFileName').textContent = state.screenshotData.fileName;
-    $('previewFileSize').textContent = formatFileSize(file.size);
-    $('dropzoneContent').classList.add('hidden');
-    $('screenshotPreview').classList.remove('hidden');
-    $('dropzone').classList.add('has-file');
-    $('dropzone').classList.remove('is-invalid');
-  };
-
-  reader.onerror = () => {
-    setError('screenshot', 'Failed to read screenshot. Please try selecting it again.');
-  };
-  reader.readAsDataURL(file);
-}
-
-function clearScreenshot() {
-  state.screenshotData = null;
-  if ($('paymentScreenshot')) $('paymentScreenshot').value = '';
-  if ($('previewImg')) $('previewImg').removeAttribute('src');
-  if ($('dropzoneContent')) $('dropzoneContent').classList.remove('hidden');
-  if ($('screenshotPreview')) $('screenshotPreview').classList.add('hidden');
-  if ($('dropzone')) $('dropzone').classList.remove('has-file');
-}
-
 function setSubmitting(busy, totalAmount) {
   state.submitting = busy;
   const btn = $('submitBtn');
@@ -1194,7 +1094,7 @@ function setSubmitting(busy, totalAmount) {
   if (spinner) spinner.classList.toggle('hidden', !busy);
   if ($('submitBtnText')) {
     $('submitBtnText').textContent = busy
-      ? 'Uploading & Saving…'
+      ? 'Saving Registration…'
       : `Submit Registration • ${formatINR(totalAmount)}`;
   }
 }
@@ -1206,6 +1106,7 @@ function showSuccessReceipt(result) {
     ['Events', Array.isArray(result.events) ? result.events.join(', ') : (result.events || '—')],
     ['Participants', `${result.participantCount || 1} person(s)`],
     ['Total Amount', formatINR(result.totalAmount || CONFIG.FEE_PER_PERSON)],
+    ['Transaction ID (UTR)', result.utr || '—'],
     ['Payment Status', result.paymentStatus || 'Pending verification'],
   ];
 
@@ -1224,7 +1125,6 @@ function setError(fieldKey, message) {
   if (errEl) errEl.textContent = message;
   const input = $(fieldKey);
   if (input && input.classList) input.classList.add('is-invalid');
-  if (fieldKey === 'screenshot' && $('dropzone')) $('dropzone').classList.add('is-invalid');
 }
 
 function clearError(fieldKey) {
@@ -1232,11 +1132,10 @@ function clearError(fieldKey) {
   if (errEl) errEl.textContent = '';
   const input = $(fieldKey);
   if (input && input.classList) input.classList.remove('is-invalid');
-  if (fieldKey === 'screenshot' && $('dropzone')) $('dropzone').classList.remove('is-invalid');
 }
 
 function clearAllErrors() {
-  ['leaderName', 'email', 'phone', 'college', 'department', 'year', 'events', 'team', 'screenshot'].forEach(clearError);
+  ['leaderName', 'email', 'phone', 'college', 'department', 'year', 'events', 'team', 'utr'].forEach(clearError);
   hideFormAlert();
 }
 
